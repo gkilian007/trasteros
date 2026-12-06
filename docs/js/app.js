@@ -12,7 +12,7 @@ import { setMusic, preloadMusic, musicOn, setMusicOn, sync as syncMusic, musicSt
 import { ACHIEVEMENTS, loadStats, recordRound, recordEnd } from './stats.js';
 import * as C from './career.js';
 import * as A from './album.js';
-import * as K from './coupons.js';
+import * as K from './coupons.js?v=20261206';
 import { t, tn, tname, money, num, getLang, setLang } from './i18n.js';
 import qrcode from '../vendor/qrcode.mjs';
 
@@ -1318,7 +1318,7 @@ function albumSheet() {
 // Cupones de descuento de tiendas reales: se ganan al ganar una partida (como mucho uno al día)
 function couponCard(c) {
   const old = K.expired(c);
-  const date = new Date(c.ends).toLocaleDateString('es-ES');
+  const date = K.displayCouponDate(c, 'es-ES');
   return `<article class='cpn${old ? ' old' : ''}'>
     <div class='cpn-top'>${ic('🎟️', 'ic cpn-ic')}<div><small>${esc(c.merchant)}</small><b>${esc(c.title)}</b></div></div>
     ${c.code ? `<div class='cpn-code'><code>${esc(c.code)}</code><button class='btn sm' data-act='couponCopy' data-v='${esc(c.id)}' ${old ? 'disabled' : ''}>${t('Copiar')}</button></div>` : `<p class='small muted'>${t('Sin código: el descuento se aplica al entrar por el enlace.')}</p>`}
@@ -3358,7 +3358,7 @@ function handle(act, el) {
       if (app.screen !== 'room') render();
       return;
     case 'couponCopy': {
-      const c = K.wallet().find((x) => x.id === val);
+      const c = K.wallet().find((x) => x.id === val && !K.expired(x));
       if (c && navigator.clipboard) navigator.clipboard.writeText(c.code).then(() => toast(t('Código copiado')), () => toast(c.code, 4000));
       else if (c) toast(c.code, 4000);
       return;

@@ -2,6 +2,8 @@
 // La lista sale de coupons.json, que una tarea diaria rellena desde Tradedoubler (tools/coupons/fetch.mjs).
 // Con la lista vacía no se enseña nada. Los cupones ganados se guardan en este móvil.
 import { getLang } from './i18n.js';
+import { correctCoupon } from './coupon-expiry.mjs';
+export { displayCouponDate } from './coupon-expiry.mjs';
 
 const KEY = 'tr-coupons';
 const DAY = 86400000;
@@ -9,7 +11,7 @@ const KEEP = 7 * DAY; // un cupón caducado sigue una semana en la cartera, marc
 let list = [];
 
 const valid = (c) => !!(c && c.id && c.merchant && c.title && /^https:\/\//.test(c.url || '') && Date.parse(c.ends) > 0);
-export const setList = (l) => (list = Array.isArray(l) ? l.filter(valid) : []);
+export const setList = (l) => (list = Array.isArray(l) ? l.filter(valid).map(correctCoupon) : []);
 // los que se pueden regalar: en vigor al menos un día más
 export const live = (now = Date.now()) => list.filter((c) => Date.parse(c.ends) > now + DAY);
 export const expired = (c, now = Date.now()) => Date.parse(c.ends) <= now;
@@ -21,7 +23,14 @@ const dayOf = (now) => {
 export function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && Array.isArray(s.won)) return s;
+    if (s && Array.isArray(s.won)) {
+      const won = s.won.map(correctCoupon);
+      if (won.some((c, i) => c !== s.won[i])) {
+        s.won = won;
+        save(s);
+      }
+      return s;
+    }
   } catch (e) {
     /* sin datos */
   }

@@ -96,7 +96,8 @@
         <p class='muted'>More details in <a href='legal.html?lang=en'>Privacy and legal notice</a>. Trasteros is a game by De Soto Creations LLC.</p>
       </article>
     </main>
-    <script>
+    <script type='module'>
+      import { correctCoupon, displayCouponDate, publicOfferVisible } from './js/coupon-expiry.mjs';
       // Enseña las ofertas vigentes de coupons.json (las mismas que reparte el juego)
       (function () {
         var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -106,7 +107,7 @@
             if (!list.length) { box.innerHTML = "<p class='muted'>" + esc(d.empty) + '</p>'; return; }
             box.innerHTML = list.map(function (c) {
               var url = /^https:\/\//.test(c.url || '') ? c.url : '';
-              var until = c.ends ? new Date(c.ends).toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+              var until = c.ends ? displayCouponDate(c, document.documentElement.lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
               return "<div class='offer'><div class='shop'>" + esc(c.merchant) + '</div><h3>' + esc(c.title) + '</h3>' + (c.code ? '<div>' + esc(d.code) + ': <code>' + esc(c.code) + '</code></div>' : '') + (c.text ? "<p class='muted'>" + esc(c.text) + '</p>' : '') + (until ? "<p class='muted'>" + esc(d.until) + ' ' + esc(until) + '</p>' : '') + (url ? "<a class='go' rel='sponsored noopener' target='_blank' href='" + esc(url) + "'>" + esc(d.go) + '</a>' : '') + '</div>';
             }).join('');
           });
@@ -114,7 +115,7 @@
         draw([]);
         fetch('coupons.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
           var now = Date.now();
-          draw((j.coupons || []).filter(function (c) { return c && c.merchant && c.title && /^https:\/\//.test(c.url || '') && new Date(c.ends).getTime() > now; }).slice(0, 6));
+          draw((j.coupons || []).map(correctCoupon).filter(function (c) { return c && c.merchant && c.title && /^https:\/\//.test(c.url || '') && publicOfferVisible(c, now); }).slice(0, 6));
         }).catch(function () {});
       })();
     </script>

@@ -6,6 +6,10 @@
 import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+const srcExpiry = new URL('../../src/js/coupon-expiry.mjs', import.meta.url);
+const { couponEnd } = await import(existsSync(srcExpiry)
+  ? srcExpiry : new URL('../../docs/js/coupon-expiry.mjs', import.meta.url));
+
 const API = 'https://connect.tradedoubler.com';
 const SOURCE = process.env.TD_SOURCE_ID || '3508024'; // sitio «Trasteros — juego de subastas»
 const TYPES = [1, 2, 4]; // cupón con código, descuento y envío gratis (fuera sorteos y promociones sin descuento)
@@ -53,7 +57,8 @@ export function toCoupons(items, now = Date.now()) {
   const out = [];
   for (const v of [...items].sort((a, b) => when(a.endDate) - when(b.endDate))) {
     const start = when(v.publishStartDate || v.startDate);
-    const end = Math.min(when(v.endDate), when(v.publishEndDate) || Infinity, textEnd(`${clean(v.title)}. ${terms(v)}`));
+    const id = 'td-' + v.voucherId;
+    const end = couponEnd(id, Math.min(when(v.endDate), when(v.publishEndDate) || Infinity, textEnd(`${clean(v.title)}. ${terms(v)}`)));
     if (!TYPES.includes(v.voucherTypeId) || !(end > now + 2 * DAY) || start > now) continue;
     if (v.languageId && v.languageId !== 'es') continue;
     if (!/^https:\/\//.test(v.defaultTrackUri || '') || !v.programName || !v.title) continue;
@@ -63,7 +68,7 @@ export function toCoupons(items, now = Date.now()) {
     if (seen.has(key) || (perProgram[v.programId] || 0) >= 3) continue;
     seen.add(key);
     perProgram[v.programId] = (perProgram[v.programId] || 0) + 1;
-    out.push({ id: 'td-' + v.voucherId, merchant: clean(v.programName), title: clean(v.title), code, text: terms(v).slice(0, 700), ends: new Date(end).toISOString(), url: v.defaultTrackUri });
+    out.push({ id, merchant: clean(v.programName), title: clean(v.title), code, text: terms(v).slice(0, 700), ends: new Date(end).toISOString(), url: v.defaultTrackUri });
     if (out.length >= 60) break;
   }
   return out;
